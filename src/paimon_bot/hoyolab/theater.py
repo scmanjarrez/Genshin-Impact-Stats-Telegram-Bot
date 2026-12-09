@@ -7,21 +7,20 @@ from paimon_bot.hoyolab.accounts import GenshinAccount
 
 async def fetch_theater(
     account: GenshinAccount,
-    *,
-    previous: bool,
 ) -> genshin.models.ImgTheater:
     """Fetch the Imaginarium Theater record of a Genshin account.
 
+    The endpoint ignores the previous season flag and always returns
+    both seasons in the datas attribute: index 0 is the current season
+    and index 1 is the previous one.
+
     Args:
         account: Genshin account whose in-game UID is queried.
-        previous: Whether to fetch the previous season instead of the
-            current one.
 
     Returns:
-        The Imaginarium Theater model for the requested season.
+        The Imaginarium Theater model holding both seasons.
     """
     return await account.client.get_imaginarium_theater(
         account.game_uid,
-        previous=previous,
         need_detail=True,
     )

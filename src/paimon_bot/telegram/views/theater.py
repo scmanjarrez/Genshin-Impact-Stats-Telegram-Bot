@@ -44,7 +44,7 @@ async def show_theater(
     """
     await replies.answer(update)
     account = context.bot_data.accounts[chat_id(update)]
-    theater_data = await fetch_theater(account, previous=previous)
+    theater_data = await fetch_theater(account)
     await replies.edit(
         update,
         format_theater(theater_data, previous=previous),

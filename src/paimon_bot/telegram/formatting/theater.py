@@ -18,7 +18,7 @@ MAX_LENGTH = 4000
 """Safe upper bound for the length of the Telegram message."""
 
 ELLIPSIS = "…"
-NOT_AVAILABLE = "Imaginarium Theater is not unlocked or has no data."
+NOT_AVAILABLE = "No Imaginarium Theater data for this season."
 
 
 def format_theater(theater: ImgTheater, *, previous: bool) -> str:
@@ -38,7 +38,7 @@ def format_theater(theater: ImgTheater, *, previous: bool) -> str:
     """
     season = "Previous" if previous else "Current"
     header = f"⚜ <b>{season} Season</b> ⚜\n\n"
-    data = _select_data(theater)
+    data = _select_data(theater, previous=previous)
     if data is None:
         return _truncate(f"{header}{NOT_AVAILABLE}")
     body = (
@@ -49,18 +49,27 @@ def format_theater(theater: ImgTheater, *, previous: bool) -> str:
     return _truncate(header + body)
 
 
-def _select_data(theater: ImgTheater) -> ImgTheaterData | None:
+def _select_data(
+    theater: ImgTheater,
+    *,
+    previous: bool,
+) -> ImgTheaterData | None:
     """Select the season data of the theater record.
 
     Args:
         theater: Imaginarium Theater record of the account.
+        previous: Whether the data belongs to the previous season.
 
     Returns:
-        The season data, or None if the theater is locked or has no data.
+        The season data, or None if the theater is locked or the season
+        has no data.
     """
-    if not theater.unlocked or not theater.datas:
+    if not theater.unlocked:
         return None
-    data = theater.datas[0]
+    index = 1 if previous else 0
+    if index >= len(theater.datas):
+        return None
+    data = theater.datas[index]
     if not data.has_data:
         return None
     return data
@@ -158,7 +167,11 @@ def _format_act(act: Act) -> str:
         HTML text describing the act.
     """
     medal = "medal" if act.medal_obtained else "no medal"
-    title = f"    - <b>Act {act.round_id}</b>: <i>{medal}</i>"
+    label = f"Act {act.round_id}"
+    if act.is_arcana:
+        suffix = "" if act.arcana_number is None else f" #{act.arcana_number}"
+        label = f"{label} (Arcana{suffix})"
+    title = f"    - <b>{label}</b>: <i>{medal}</i>"
     if not act.characters:
         return title
     names = ", ".join(html.escape(char.name) for char in act.characters)
