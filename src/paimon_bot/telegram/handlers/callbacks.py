@@ -15,7 +15,16 @@ from paimon_bot.telegram.callback_data import (
 )
 from paimon_bot.telegram.context import CustomContext
 from paimon_bot.telegram.handlers.guards import allowed_only
-from paimon_bot.telegram.views import menus
+from paimon_bot.telegram.views import (
+    announcements,
+    calendar,
+    characters,
+    daily,
+    menus,
+    profile,
+    stygian,
+    theater,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +100,47 @@ def _abyss_target(args: tuple[str, ...]) -> tuple[bool, str]:
             raise ValueError(msg)
 
 
+def _page(args: tuple[str, ...]) -> int:
+    """Return the page carried by the callback arguments.
+
+    Args:
+        args: Callback arguments, empty or holding one page number.
+
+    Returns:
+        The page number, or 0 when no page is given.
+
+    Raises:
+        ValueError: If the arguments are not empty or one integer.
+    """
+    if not args:
+        return 0
+    if len(args) != 1:
+        msg = f"Paged callback expects one page, got {args!r}."
+        raise ValueError(msg)
+    return int(args[0])
+
+
+def _character_target(args: tuple[str, ...]) -> tuple[int, int]:
+    """Return the character identifier and page of a character callback.
+
+    Args:
+        args: Callback arguments holding exactly the character id and
+            the page of the character list to return to.
+
+    Returns:
+        A pair with the character identifier and the page number.
+
+    Raises:
+        ValueError: If the arguments do not hold two integers.
+    """
+    match args:
+        case (character_id, page):
+            return int(character_id), int(page)
+        case _:
+            msg = f"Character callback expects id and page, got {args!r}."
+            raise ValueError(msg)
+
+
 async def _dispatch(
     update: Update,
     context: CustomContext,
@@ -138,6 +188,62 @@ async def _dispatch(
         ):
             alert = _ALERTS[callback.action]
             await menus.toggle_notification(update, context, alert)
+        case _:
+            await _dispatch_views(update, context, callback)
+
+
+async def _dispatch_views(
+    update: Update,
+    context: CustomContext,
+    callback: CallbackData,
+) -> None:
+    """Call the view that matches the action of a content callback.
+
+    Args:
+        update: Callback query update carrying the pressed button.
+        context: Callback context with the bot data.
+        callback: Parsed callback payload of the pressed button.
+
+    Raises:
+        ValueError: If the action has no content view.
+    """
+    args = callback.args
+    match callback.action:
+        case Action.PROFILE:
+            await profile.show_profile(update, context)
+        case Action.CHARACTERS:
+            await characters.show_characters(update, context, _page(args))
+        case Action.CHARACTER:
+            character_id, page = _character_target(args)
+            await characters.show_character(
+                update,
+                context,
+                character_id,
+                page,
+            )
+        case Action.THEATER_SEASONS:
+            await theater.show_theater_seasons(update)
+        case Action.THEATER:
+            await theater.show_theater(
+                update,
+                context,
+                previous=_is_previous(args),
+            )
+        case Action.STYGIAN:
+            await stygian.show_stygian(update, context)
+        case Action.CALENDAR:
+            await calendar.show_calendar(update, context, _page(args))
+        case Action.ANNOUNCEMENTS:
+            await announcements.show_announcements(
+                update,
+                context,
+                _page(args),
+            )
+        case Action.CHECKIN:
+            await daily.show_checkin(update, context)
+        case _:
+            msg = f"Unexpected callback action: {callback.action!r}."
+            raise ValueError(msg)
 
 
 @allowed_only

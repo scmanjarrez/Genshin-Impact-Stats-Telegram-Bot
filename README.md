@@ -1,7 +1,16 @@
 # Description
-Telegram Bot to track real-time stats of Genshin Impact: resin, teapot,
-expeditions, daily notes, diary, spiral abyss, gift code redemption and
-daily check-in.
+Telegram Bot to track real-time stats of Genshin Impact:
+- Resin, teapot, expeditions and daily notes (including meeting points and
+  archon quest).
+- Diary, spiral abyss and gift code redemption.
+- Profile and statistics.
+- Characters: paginated list and detail view.
+- Imaginary Theater: current and previous season.
+- Stygian Onslaught: current season only.
+- Calendar: banners, events and challenges.
+- Daily check-in: manual claim and status, plus automatic claim.
+- Official announcements.
+- Traveler's Mimo: optional automatic tasks and points claim.
 
 # Requirements
 - Python 3.12 or newer.
@@ -13,6 +22,7 @@ Create a bot with [@BotFather](https://t.me/BotFather) and set the following com
 help - List of commands.
 menu - Interact with me using UI.
 redeem - Redeem the gift code.
+checkin - Claim the daily check-in reward and show its status
 set - Set resin/teapot/updates values.
 get - Get resin/teapot/updates values.
 ```
@@ -52,6 +62,10 @@ The file has three sections plus one table per account.
 - **daily-checkin-hour** / **daily-checkin-minute**: Time of the daily
   check-in, in the timezone used by HoYoLAB daily reset (Asia/Shanghai,
   UTC+8). Defaults: `0` and `10`.
+- **mimo-auto**: `false` by default. If `true`, the bot completes the
+  completable Traveler's Mimo tasks and claims its points every day, 30
+  minutes after the check-in time. It writes to the account; it never buys
+  or draws anything.
 
 ### `[telegram-settings]`
 - **token**: Bot token from [@BotFather](https://t.me/BotFather).
@@ -126,6 +140,10 @@ The source file is not modified.
 - `/set <resin|teapot|updates> <value>` - Set the value and the notification
   thresholds. Defaults: resin 150, teapot 2200, updates 240 minutes.
 - `/get <resin|teapot|updates>` - Get the current value.
+- `/checkin` - Claim the daily check-in reward and show its status.
+
+> **Note:** The bot does not cache HoYoLAB responses; data is always fresh.
+> The main menu has 11 entries in 2 columns.
 
 # Contributing
 - Run the quality gate before sending changes: `ruff format`, `ruff check` and

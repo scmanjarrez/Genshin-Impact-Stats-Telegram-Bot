@@ -54,6 +54,8 @@ class BotConfig(BaseModel):
         daily_checkin: Whether the daily check-in job is enabled.
         daily_checkin_hour: Hour (0-23) of the daily check-in.
         daily_checkin_minute: Minute (0-59) of the daily check-in.
+        mimo_auto: Whether the Traveling Mimo tasks are completed and
+            claimed automatically.
     """
 
     model_config: ClassVar[ConfigDict] = _SECTION_CONFIG
@@ -108,6 +110,13 @@ class BotConfig(BaseModel):
         ge=0,
         le=59,
         description="Minute (0-59) of the daily check-in.",
+    )
+    mimo_auto: bool = Field(
+        default=False,
+        description=(
+            "Whether the Traveling Mimo tasks are completed and claimed"
+            " automatically."
+        ),
     )
 
     @field_validator("timezone")
@@ -225,8 +234,10 @@ class GenshinAccountConfig(BaseModel):
     )
     login_mid: SecretStr | None = Field(
         default=None,
-        description="Optional HoYoLAB 'ltmid' cookie value, read from"
-        " 'login-mid'. Only used with v2 login tokens.",
+        description=(
+            "Optional HoYoLAB 'ltmid' cookie value, read from"
+            " 'login-mid'. Only used with v2 login tokens."
+        ),
     )
 
 

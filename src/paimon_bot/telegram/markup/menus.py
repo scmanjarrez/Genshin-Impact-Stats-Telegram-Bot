@@ -52,10 +52,13 @@ def notification_icon(*, enabled: bool) -> str:
 
 
 def main_keyboard() -> InlineKeyboardMarkup:
-    """Build the main menu keyboard.
+    """Build the main menu keyboard in two columns.
+
+    Each row holds up to two buttons, the notifications button goes
+    alone on the last row.
 
     Returns:
-        The keyboard with one row per menu section.
+        The keyboard with the two-column menu rows.
     """
     return InlineKeyboardMarkup(
         [
@@ -63,25 +66,57 @@ def main_keyboard() -> InlineKeyboardMarkup:
                 build_button(
                     "🗒 Daily Notes 🗒",
                     build_callback(Action.NOTES_MENU),
-                )
-            ],
-            [
+                ),
                 build_button(
                     "📖 Traveler's Diary 📖",
                     build_callback(Action.DIARY_MONTH_MENU),
-                )
+                ),
             ],
             [
                 build_button(
                     "✨ Abyss ✨",
                     build_callback(Action.ABYSS_SEASONS_MENU),
-                )
+                ),
+                build_button(
+                    "🎭 Theater 🎭",
+                    build_callback(Action.THEATER_SEASONS),
+                ),
+            ],
+            [
+                build_button(
+                    "🌑 Stygian 🌑",
+                    build_callback(Action.STYGIAN),
+                ),
+                build_button(
+                    "👤 Profile 👤",
+                    build_callback(Action.PROFILE),
+                ),
+            ],
+            [
+                build_button(
+                    "🧑 Characters 🧑",
+                    build_callback(Action.CHARACTERS),
+                ),
+                build_button(
+                    "📅 Calendar 📅",
+                    build_callback(Action.CALENDAR),
+                ),
+            ],
+            [
+                build_button(
+                    "✅ Check-in ✅",
+                    build_callback(Action.CHECKIN),
+                ),
+                build_button(
+                    "📢 Announcements 📢",
+                    build_callback(Action.ANNOUNCEMENTS),
+                ),
             ],
             [
                 build_button(
                     "⚙️ Notifications ⚙️",
                     build_callback(Action.NOTIFICATIONS_MENU),
-                )
+                ),
             ],
         ]
     )

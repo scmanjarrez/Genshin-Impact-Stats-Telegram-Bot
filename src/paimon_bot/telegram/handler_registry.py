@@ -11,6 +11,7 @@ from telegram.ext import (
 
 from paimon_bot.telegram.context import BotData, CustomContext
 from paimon_bot.telegram.handlers.callbacks import handle_button
+from paimon_bot.telegram.handlers.daily import handle_checkin
 from paimon_bot.telegram.handlers.info import handle_help, handle_menu
 from paimon_bot.telegram.handlers.preferences import handle_get, handle_set
 from paimon_bot.telegram.handlers.redeem import handle_redeem
@@ -45,6 +46,9 @@ def register_handlers(application: CustomApplication) -> None:
     )
     application.add_handler(
         CommandHandler("redeem", handle_redeem, filters=not_edited)
+    )
+    application.add_handler(
+        CommandHandler("checkin", handle_checkin, filters=not_edited)
     )
     application.add_handler(
         CommandHandler("set", handle_set, filters=not_edited)

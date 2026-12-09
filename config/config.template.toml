@@ -11,6 +11,7 @@ timezone = "Europe/Madrid"
 daily-checkin = true                           # reclamar recompensa diaria
 daily-checkin-hour = 0                         # hora (0-23) en Asia/Shanghai
 daily-checkin-minute = 10                      # minuto (0-59)
+mimo-auto = false   # completar tareas y reclamar puntos de Viajero Mimo (ESCRIBE en la cuenta)
 
 [telegram-settings]
 token = "123456789:REPLACE"

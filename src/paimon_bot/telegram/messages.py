@@ -19,6 +19,8 @@ HELP: Final[str] = (
     "\n"
     "❔ /redeem <code>code</code> - Redeem the gift code."
     "\n"
+    "❔ /checkin - Claim the daily check-in reward and show its status."
+    "\n"
     "❔ /set <code>type</code> <code>value</code> - Set "
     "<code>resin/teapot/updates</code> value. "
     "Default resin: 150. Default teapot: 2200. Default updates (minutes): 240"

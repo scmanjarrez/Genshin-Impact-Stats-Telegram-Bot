@@ -52,3 +52,21 @@ async def claim_daily_reward(account: GenshinAccount) -> DailyClaimResult:
         )
         return DailyClaimResult.FAILED
     return DailyClaimResult.CLAIMED
+
+
+async def fetch_reward_info(
+    account: GenshinAccount,
+) -> genshin.models.DailyRewardInfo:
+    """Fetch the daily check-in reward status of a Genshin account.
+
+    Exceptions raised by the API are not handled here; the caller is
+    responsible for catching them.
+
+    Args:
+        account: Genshin account to fetch the reward status for.
+
+    Returns:
+        The reward info with sign-in state, claimed count and missed
+        rewards.
+    """
+    return await account.client.get_reward_info()

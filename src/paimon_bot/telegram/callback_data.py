@@ -32,6 +32,15 @@ class Action(StrEnum):
     TOGGLE_TEAPOT = "toggle_teapot"
     TOGGLE_PARAMETRIC = "toggle_parametric"
     TOGGLE_EXPEDITION = "toggle_expedition"
+    PROFILE = "profile"
+    CHARACTERS = "characters"
+    CHARACTER = "character"
+    THEATER_SEASONS = "theater_seasons"
+    THEATER = "theater"
+    STYGIAN = "stygian"
+    CALENDAR = "calendar"
+    ANNOUNCEMENTS = "announcements"
+    CHECKIN = "checkin"
 
 
 @dataclass(slots=True, frozen=True)

@@ -21,6 +21,7 @@ class JobKind(StrEnum):
     PARAMETRIC = "parametric"
     EXPEDITION = "expedition"
     DAILY_CHECKIN = "daily_checkin"
+    MIMO = "mimo"
 
 
 @dataclass(slots=True, frozen=True)

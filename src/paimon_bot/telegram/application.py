@@ -5,15 +5,20 @@ import logging
 from zoneinfo import ZoneInfo
 
 import genshin
+from telegram.error import TelegramError
 from telegram.ext import ApplicationBuilder, ContextTypes, JobQueue
 
 from paimon_bot.db.repository import PaimonDatabase
 from paimon_bot.domain.limits import DAILY_RESET_TIMEZONE
 from paimon_bot.hoyolab.accounts import GenshinAccount, build_account
 from paimon_bot.hoyolab.daily import DailyClaimResult, claim_daily_reward
+from paimon_bot.hoyolab.mimo import run_mimo
 from paimon_bot.hoyolab.notes import fetch_notes
 from paimon_bot.settings import AppConfig
+from paimon_bot.telegram import replies
 from paimon_bot.telegram.context import BotData, CustomContext
+from paimon_bot.telegram.formatting.daily import format_claim_result
+from paimon_bot.telegram.formatting.mimo import format_mimo_result
 from paimon_bot.telegram.handler_registry import (
     CustomApplication,
     register_handlers,
@@ -27,6 +32,9 @@ TEAPOT_REFRESH_DELAY: int = 1
 
 DAILY_CLAIM_DELAY: int = 1
 """Seconds after startup before the first daily check-in claim."""
+
+MIMO_DELAY_MINUTES: int = 30
+"""Minutes after the daily check-in time when the Mimo job runs."""
 
 
 async def refresh_teapot_max(context: CustomContext) -> None:
@@ -60,6 +68,67 @@ async def claim_daily(context: CustomContext) -> None:
     for chat_id, account in context.bot_data.accounts.items():
         result = await claim_daily_reward(account)
         _log_daily_result(chat_id, result)
+        if result is DailyClaimResult.ALREADY_CLAIMED:
+            continue
+        try:
+            await replies.send_bot(
+                context.bot,
+                chat_id,
+                format_claim_result(result),
+            )
+        except TelegramError as err:
+            logger.warning(
+                "Daily reward notice failed for chat %s: %s",
+                chat_id,
+                type(err).__name__,
+            )
+
+
+async def run_mimo_daily(context: CustomContext) -> None:
+    """Complete the Traveling Mimo tasks of every configured account.
+
+    Args:
+        context: Telegram callback context of the scheduled job.
+    """
+    for chat_id, account in context.bot_data.accounts.items():
+        result = await run_mimo(account)
+        if result is None or result.finished + result.claimed == 0:
+            logger.info("Mimo job had nothing to do for chat %s", chat_id)
+            continue
+        try:
+            await replies.send_bot(
+                context.bot,
+                chat_id,
+                format_mimo_result(result),
+            )
+        except TelegramError as err:
+            logger.warning(
+                "Mimo notice failed for chat %s: %s",
+                chat_id,
+                type(err).__name__,
+            )
+
+
+def mimo_schedule_time(hour: int, minute: int) -> dt.time:
+    """Return the Mimo job time, offset from the check-in time.
+
+    The offset may cross midnight; the date part is discarded.
+
+    Args:
+        hour: Hour of the daily check-in time, from 0 to 23.
+        minute: Minute of the daily check-in time, from 0 to 59.
+
+    Returns:
+        The time of day, shifted by MIMO_DELAY_MINUTES, in the daily
+        reset timezone.
+    """
+    base = dt.datetime(2000, 1, 1, hour, minute, tzinfo=dt.UTC)
+    shifted = base + dt.timedelta(minutes=MIMO_DELAY_MINUTES)
+    return dt.time(
+        hour=shifted.hour,
+        minute=shifted.minute,
+        tzinfo=ZoneInfo(DAILY_RESET_TIMEZONE),
+    )
 
 
 def _log_daily_result(chat_id: int, result: DailyClaimResult) -> None:
@@ -96,26 +165,36 @@ async def _load_accounts(
 
 
 def _schedule_jobs(queue: JobQueue[CustomContext], config: AppConfig) -> None:
-    """Schedule the startup refresh and the daily check-in jobs.
+    """Schedule the startup refresh, check-in and Mimo jobs.
 
     Args:
         queue: Job queue of the Telegram application.
-        config: Application configuration with the check-in settings.
+        config: Application configuration with the job settings.
     """
     _ = queue.run_once(refresh_teapot_max, TEAPOT_REFRESH_DELAY)
-    if not config.bot_settings.daily_checkin:
-        return
-    _ = queue.run_once(claim_daily, DAILY_CLAIM_DELAY)
-    checkin_time = dt.time(
-        hour=config.bot_settings.daily_checkin_hour,
-        minute=config.bot_settings.daily_checkin_minute,
-        tzinfo=ZoneInfo(DAILY_RESET_TIMEZONE),
-    )
-    _ = queue.run_daily(
-        claim_daily,
-        time=checkin_time,
-        name=job_name(JobKind.DAILY_CHECKIN, 0),
-    )
+    bot = config.bot_settings
+    if bot.daily_checkin:
+        _ = queue.run_once(claim_daily, DAILY_CLAIM_DELAY)
+        checkin_time = dt.time(
+            hour=bot.daily_checkin_hour,
+            minute=bot.daily_checkin_minute,
+            tzinfo=ZoneInfo(DAILY_RESET_TIMEZONE),
+        )
+        _ = queue.run_daily(
+            claim_daily,
+            time=checkin_time,
+            name=job_name(JobKind.DAILY_CHECKIN, 0),
+        )
+    if bot.mimo_auto:
+        mimo_time = mimo_schedule_time(
+            bot.daily_checkin_hour,
+            bot.daily_checkin_minute,
+        )
+        _ = queue.run_daily(
+            run_mimo_daily,
+            time=mimo_time,
+            name=job_name(JobKind.MIMO, 0),
+        )
 
 
 async def post_init(application: CustomApplication, config: AppConfig) -> None:
