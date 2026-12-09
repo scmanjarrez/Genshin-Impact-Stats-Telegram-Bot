@@ -1,0 +1,60 @@
+[project]
+name = "paimon-bot"
+version = "0.1.0"
+description = "Telegram bot for Genshin Impact real-time notes, diary, abyss, redeem codes and daily check-in"
+readme = "README.md"
+authors = [
+    { name = "scmanjarrez", email = "serchiman@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "aiosqlite>=0.22.1",
+    "genshin>=1.7.28",
+    "pydantic>=2.14.4",
+    "python-telegram-bot[job-queue,webhooks]>=22.8",
+    "sqlalchemy[asyncio]>=2.0.51",
+]
+
+[project.scripts]
+paimon-bot = "paimon_bot:main"
+
+[build-system]
+requires = ["uv_build>=0.11.17,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 79
+cache-dir = "/tmp/.ruff_cache"
+
+[tool.ruff.lint]
+select = ["ALL"]
+fixable = ["ALL"]
+ignore = [ # recommended to disable with ruff formatter
+  "W191",   # tab-indentation
+  "E111",   # indentation-with-invalid-multiple
+  "E114",   # indentation-with-invalid-multiple-comment
+  "E117",   # over-indented
+  "D206",   # docstring-tab-indentation
+  "D300",   # triple-single-quotes
+  "Q000",   # bad-quotes-inline-string
+  "Q001",   # bad-quotes-multiline-string
+  "Q002",   # bad-quotes-docstring
+  "Q003",   # avoidable-escaped-quote
+  "Q004",   # unnecessary-escaped-quote
+  "COM812", # missing-trailing-comma
+  "COM819", # prohibited-trailing-comma
+  "CPY001", # missing-copyright-notice (licencia en LICENSE)
+  "ISC002", # multi-line-implicit-string-concatenation if used without ISC001 and flake8-implicit-str-concat.allow-multiline = false
+]
+
+[tool.ruff.lint.pycodestyle]
+max-line-length = 79
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.pyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"
+venvPath = "."
+venv = ".venv"

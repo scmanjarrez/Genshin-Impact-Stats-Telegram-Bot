@@ -1,9 +1,11 @@
 # Description
-Telegram Bot to track real-time stats of Genshin Impact.
+Telegram Bot to track real-time stats of Genshin Impact: resin, teapot,
+expeditions, daily notes, diary, spiral abyss, gift code redemption and
+daily check-in.
 
 # Requirements
-- python
-- sqlite3
+- Python 3.12 or newer.
+- [uv](https://docs.astral.sh/uv/) to manage dependencies.
 
 # BotFather set up
 Create a bot with [@BotFather](https://t.me/BotFather) and set the following commands:
@@ -15,97 +17,115 @@ set - Set resin/teapot/updates values.
 get - Get resin/teapot/updates values.
 ```
 
+# Install
+Install the dependencies (creates `.venv` from `uv.lock`):
+
+    uv sync
+
+# Configuration
+The bot reads a TOML file, by default `config/config.toml`. Create it from
+the template and replace the dummy values:
+
+    cp config/config.template.toml config/config.toml
+
+> **Never commit `config/config.toml`.** It contains tokens that give access
+> to your HoYoLAB account. Treat every token as a secret.
+
+The file has three sections plus one table per account.
+
+### `[bot-settings]`
+- **log-level**: Logging verbosity (`INFO`, `DEBUG`, ...).
+- **use-webhooks**: `true` to receive updates through webhooks, `false` to
+  use polling.
+- **webhook-url**: Public URL Telegram sends updates to. Required when
+  `use-webhooks = true`.
+- **webhook-listen**: Local address the webhook server binds to.
+- **webhook-port**: Local port of the webhook server. Telegram only accepts
+  443, 80, 88 or 8443 for the public URL.
+- **webhook-url-path**: Optional path appended to the webhook URL.
+- **webhook-secret-token**: Optional secret checked on every update.
+- **webhook-cert**: Optional path to your certificate (can be self-signed).
+- **timezone**: Your timezone as a
+  [TZ database name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List),
+  e.g. `Europe/Madrid`.
+- **daily-checkin**: `true` to claim the HoYoLAB daily reward automatically.
+- **daily-checkin-hour** / **daily-checkin-minute**: Time of the daily
+  check-in, in the timezone used by HoYoLAB daily reset (Asia/Shanghai,
+  UTC+8). Defaults: `0` and `10`.
+
+### `[telegram-settings]`
+- **token**: Bot token from [@BotFather](https://t.me/BotFather).
+
+### `[paths-settings]` (optional)
+- **data-dir**: Directory for the bot data. Default `data`.
+- **database**: Optional path to the SQLite file. Default `data/paimon.db`.
+
+### `[genshin-accounts.<telegram-chat-id>]`
+One table per user. The key is your Telegram chat id, which you can get
+from bots like [@getmyid_bot](https://t.me/getmyid_bot).
+
+```toml
+[genshin-accounts.123456789]
+alias = "My account"
+uid = 700000000
+ltuid = 123456789
+ltoken = "REPLACE"
+cookie-token = "REPLACE"
+# stoken = "REPLACE"
+```
+
+- **alias**: Human-readable name of the account.
+- **uid**: In-game UID of the account.
+- **ltuid**: HoYoLAB account id (`ltuid` cookie).
+- **ltoken**: HoYoLAB login token (`ltoken` cookie).
+- **cookie-token**: HoYoLAB cookie token (`cookie_token` cookie).
+- **stoken**: Optional. Used to renew `cookie-token` when it expires.
+
+The cookies can be obtained following the tutorial from
+[genshin.py](https://thesadru.github.io/genshin.py/authentication/):
+
+- **ltuid** and **ltoken**: from [hoyolab.com](https://www.hoyolab.com/genshin).
+- **cookie-token** and **uid**: from
+  [genshin.hoyoverse.com](https://genshin.hoyoverse.com/en/gift).
+- **stoken**: obtained with `genshin.Client.login_with_password`
+  ([example](https://thesadru.github.io/genshin.py/authentication#example)).
+
+A renewed cookie is stored in the database, the configuration file is never
+rewritten.
+
 # Run
-- Install python dependencies.
+Start the bot with either entry point:
 
-    `pip install -r requirements.txt`
-    > If you want to contribute, install also development dependencies.
-    >
-    >    `pip install -r dev_requirements.txt`
+    uv run paimon-bot
+    uv run python -m paimon_bot
 
-- Create a self-signed certificate in order to communicate with telegram server
-  using SSL.
+To use another configuration file:
 
-    `openssl req -newkey rsa:2048 -sha256 -nodes -keyout paimon.key
-    -x509 -days 3650 -out paimon.pem`
+    uv run paimon-bot --config /path/to/config.toml
 
-- Create a copy of config.template.json and change the dummy values in .config.json.
+> **Note:** If you use webhooks on port 80 or 88, you may need to run the bot
+> as superuser (**sudo**).
 
-    `cp config.template.json .config.json`
-    > - **token** - Telegram bot token, obtained from
-    > [@BotFather](https://t.me/BotFather)
-    >
-    > - **webhook**: true to run the bot using webhooks. false to use polling.
-    >
-    > - **ip**: Your server ip, where the bot is hosted
-    >
-    > - **port**: Port to receive telegram updates: port must be 443, 80, 88 or 8443.
-    >
-    > - **cert**: Path to your server certificate (can be self-signed)
-    >
-    > - **timezone**: Your timezone as
-    > [TZ database name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List)
-    >
-    > - **telegram\_uid** - Must be changed with your actual telegram uid.
-    > You can obtain your telegram uid from bots like
-    > [@getmyid\_bot](https://t.me/getmyid_bot).
-    >
-    > ```json
-    >     "accounts": {
-    >         "123123123": {
-    >             "ltoken": "..."
-    >         }
-    >     }
-    > ```
-    > The following cookies can be obtained using the tutorial from
-    > [genshin.py](https://thesadru.github.io/genshin.py/authentication/)
-    > - **ltoken**: [hoyolab.com](https://www.hoyolab.com/genshin) unique token for authentication
-    > - **ltuid**: [hoyolab.com](https://www.hoyolab.com/genshin) uid
-    > - **ctoken**: cookie_token from [genshin.hoyoverse.com](https://genshin.hoyoverse.com/en/gift)
-    > - **uid**: account_id from [genshin.hoyoverse.com](https://genshin.hoyoverse.com/en/gift)
-    > - **stoken**: stoken to renew cookie_token (obtained using [`client.login_with_password`](https://thesadru.github.io/genshin.py/authentication#example))
+# Migrate an old database
+To import the data of the previous version (`paimon.db`) into the new
+database:
 
+    uv run python scripts/migrate_legacy_db.py --source paimon.db --target data/paimon.db
 
-- Execute the bot.
+The source file is not modified.
 
-    `./paimon.py`
-    > **Note:** If you run the bot in port 80, it may be needed to run the bot as
-    > superuser (**sudo**).
-
+# Bot commands
+- `/start`, `/help` - List of commands.
+- `/menu` - Interact with the bot using the UI.
+- `/redeem <code>` - Redeem a gift code.
+- `/set <resin|teapot|updates> <value>` - Set the value and the notification
+  thresholds. Defaults: resin 150, teapot 2200, updates 240 minutes.
+- `/get <resin|teapot|updates>` - Get the current value.
 
 # Contributing
-Happy to see you willing to make the project better. In order to make a contribution,
-please respect the following format:
-- Imports sorted with usort: `usort format <file>`
-- Code formatted with black (line lenght 79): `black -l 79 <file>`
-
-> If you are using flake8, ignore E203 in .flake8
-> ```
-> [flake8]
-> extend-ignore = E203
-> ```
-
-### VSCode project settings
-VSCode should have the following settings in settings.json:
-```
-{
-    "python.analysis.fixAll": [],
-    "python.formatting.blackArgs": [
-        "-l 79"
-    ],
-    "python.formatting.provider": "black",
-    "isort.path": [
-        "usort format"
-    ],
-}
-```
-> ```
-> "python.linting.flake8Args": [
->     "--ignore=E203",
-> ],
-> ```
-
-> If you are using flake8, ignore E203 warning.
+- Run the quality gate before sending changes: `ruff format`, `ruff check` and
+  `basedpyright` (strict mode), configured in `pyproject.toml`.
+- Dependencies are managed with `uv add` / `uv remove`.
 
 # License
     Copyright (c) 2021-2024 scmanjarrez. All rights reserved.

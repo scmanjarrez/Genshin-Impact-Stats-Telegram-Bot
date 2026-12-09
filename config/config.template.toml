@@ -1,0 +1,28 @@
+[bot-settings]
+log-level = "INFO"
+use-webhooks = true
+webhook-url = "https://example.com/paimon"   # requerido si use-webhooks
+webhook-listen = "127.0.0.1"
+webhook-port = 8443
+webhook-url-path = ""
+# webhook-secret-token = "..."
+# webhook-cert = "/path/paimon.pem"           # opcional (cert autofirmado)
+timezone = "Europe/Madrid"
+daily-checkin = true                           # reclamar recompensa diaria
+daily-checkin-hour = 0                         # hora (0-23) en Asia/Shanghai
+daily-checkin-minute = 10                      # minuto (0-59)
+
+[telegram-settings]
+token = "123456789:REPLACE"
+
+[paths-settings]                               # opcional; defaults
+data-dir = "data"
+# database = "data/paimon.db"
+
+[genshin-accounts.123456789]                   # clave = Telegram chat id
+alias = "My account"
+uid = 700000000                                # UID de juego
+ltuid = 123456789
+ltoken = "REPLACE"
+cookie-token = "REPLACE"
+# stoken = "REPLACE"                            # opcional: renovar cookie-token

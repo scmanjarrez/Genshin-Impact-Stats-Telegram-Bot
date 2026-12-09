@@ -1,0 +1,206 @@
+"""Async repository for user settings stored in the database."""
+
+from typing import Final
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+from sqlalchemy.orm import InstrumentedAttribute
+
+from paimon_bot.db.models import Base, User
+from paimon_bot.domain.preferences import Alert, Preference
+
+_PREFERENCE_COLUMNS: Final[dict[Preference, InstrumentedAttribute[int]]] = {
+    Preference.RESIN: User.resin,
+    Preference.TEAPOT: User.teapot,
+    Preference.UPDATES: User.updates,
+}
+_ALERT_COLUMNS: Final[dict[Alert, InstrumentedAttribute[bool]]] = {
+    Alert.RESIN: User.resin_warn,
+    Alert.TEAPOT: User.teapot_warn,
+    Alert.PARAMETRIC: User.parametric_warn,
+    Alert.EXPEDITION: User.expedition_warn,
+}
+
+
+class UserNotFoundError(LookupError):
+    """Raised when a requested user does not exist in the database.
+
+    The message holds the Telegram identifier that was not found.
+    """
+
+
+class PaimonDatabase:
+    """Repository that reads and writes user records.
+
+    The engine is created from a SQLAlchemy async URL. Sessions do not
+    expire objects on commit, so returned users stay usable.
+    """
+
+    def __init__(self, url: str) -> None:
+        """Create the engine and session factory for a database URL.
+
+        Args:
+            url: SQLAlchemy async database URL, such as a
+                sqlite+aiosqlite URL pointing to a file.
+        """
+        self._engine: AsyncEngine = create_async_engine(url)
+        self._sessions: async_sessionmaker[AsyncSession] = async_sessionmaker(
+            self._engine, expire_on_commit=False
+        )
+
+    async def create_all(self) -> None:
+        """Create the database schema if it does not exist yet.
+
+        Creates every table declared on the shared metadata.
+        """
+        async with self._engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+
+    async def ensure_user(self, user_id: int) -> User:
+        """Return the user, creating it with default settings if missing.
+
+        Args:
+            user_id: Telegram identifier of the user.
+
+        Returns:
+            The persisted user record.
+        """
+        async with self._sessions() as session, session.begin():
+            user = await session.get(User, user_id)
+            if user is None:
+                user = User(user_id=user_id)
+                session.add(user)
+                await session.flush()
+            return user
+
+    async def get_user(self, user_id: int) -> User:
+        """Return the user with the given identifier.
+
+        Args:
+            user_id: Telegram identifier of the user.
+
+        Returns:
+            The persisted user record.
+
+        Raises:
+            UserNotFoundError: If the user does not exist.
+        """
+        async with self._sessions() as session:
+            return await _require(session, user_id)
+
+    async def set_preference(
+        self,
+        user_id: int,
+        pref: Preference,
+        value: int,
+    ) -> None:
+        """Store a numeric preference for the user.
+
+        Args:
+            user_id: Telegram identifier of the user.
+            pref: Preference to update.
+            value: New value of the preference.
+
+        Raises:
+            UserNotFoundError: If the user does not exist.
+        """
+        column = _PREFERENCE_COLUMNS[pref]
+        async with self._sessions() as session, session.begin():
+            await _require(session, user_id)
+            await session.execute(
+                update(User)
+                .where(User.user_id == user_id)
+                .values({column: value}),
+            )
+
+    async def toggle_alert(self, user_id: int, kind: Alert) -> bool:
+        """Flip the state of an alert for the user.
+
+        Args:
+            user_id: Telegram identifier of the user.
+            kind: Alert to toggle.
+
+        Returns:
+            The new state of the alert.
+
+        Raises:
+            UserNotFoundError: If the user does not exist.
+        """
+        column = _ALERT_COLUMNS[kind]
+        async with self._sessions() as session, session.begin():
+            current = await session.scalar(
+                select(column).where(User.user_id == user_id),
+            )
+            if current is None:
+                raise UserNotFoundError(user_id)
+            new_state = not current
+            await session.execute(
+                update(User)
+                .where(User.user_id == user_id)
+                .values({column: new_state}),
+            )
+            return new_state
+
+    async def set_teapot_max(self, user_id: int, value: int) -> None:
+        """Store the maximum teapot currency capacity of the user.
+
+        Args:
+            user_id: Telegram identifier of the user.
+            value: New maximum teapot currency capacity.
+
+        Raises:
+            UserNotFoundError: If the user does not exist.
+        """
+        async with self._sessions() as session, session.begin():
+            await _require(session, user_id)
+            await session.execute(
+                update(User)
+                .where(User.user_id == user_id)
+                .values({User.teapot_max: value}),
+            )
+
+    async def set_cookie_token(self, user_id: int, token: str) -> None:
+        """Store the HoYoLAB cookie token of the user.
+
+        Args:
+            user_id: Telegram identifier of the user.
+            token: Cookie token to store.
+
+        Raises:
+            UserNotFoundError: If the user does not exist.
+        """
+        async with self._sessions() as session, session.begin():
+            await _require(session, user_id)
+            await session.execute(
+                update(User)
+                .where(User.user_id == user_id)
+                .values({User.cookie_token: token}),
+            )
+
+    async def close(self) -> None:
+        """Dispose the engine and release its pooled connections."""
+        await self._engine.dispose()
+
+
+async def _require(session: AsyncSession, user_id: int) -> User:
+    """Load a user or fail when it does not exist.
+
+    Args:
+        session: Session used to query the database.
+        user_id: Telegram identifier of the user.
+
+    Returns:
+        The persisted user record.
+
+    Raises:
+        UserNotFoundError: If the user does not exist.
+    """
+    user = await session.get(User, user_id)
+    if user is None:
+        raise UserNotFoundError(user_id)
+    return user
