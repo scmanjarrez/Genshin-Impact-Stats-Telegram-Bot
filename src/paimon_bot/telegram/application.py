@@ -22,10 +22,10 @@ from paimon_bot.telegram.jobs import JobKind, job_name
 
 logger = logging.getLogger(__name__)
 
-TEAPOT_REFRESH_DELAY: int = 5
+TEAPOT_REFRESH_DELAY: int = 1
 """Seconds after startup before the teapot capacities are refreshed."""
 
-DAILY_CLAIM_DELAY: int = 10
+DAILY_CLAIM_DELAY: int = 1
 """Seconds after startup before the first daily check-in claim."""
 
 
@@ -139,6 +139,10 @@ async def post_init(application: CustomApplication, config: AppConfig) -> None:
     await bot_data.db.create_all()
     bot_data.accounts.update(await _load_accounts(bot_data.db, config))
     _schedule_jobs(queue, config)
+    logger.info(
+        "Bot initialised: %d account(s) loaded",
+        len(bot_data.accounts),
+    )
 
 
 async def post_shutdown(application: CustomApplication) -> None:
@@ -211,11 +215,17 @@ def run_application(
     """
     bot = config.bot_settings
     if not bot.use_webhooks:
+        logger.info("Starting bot (polling)")
         application.run_polling()
         return
 
     url_path = bot.webhook_url_path or (
         config.telegram_settings.token.get_secret_value()
+    )
+    logger.info(
+        "Starting bot (webhook on %s:%d)",
+        bot.webhook_listen,
+        bot.webhook_port,
     )
     application.run_webhook(
         listen=bot.webhook_listen,

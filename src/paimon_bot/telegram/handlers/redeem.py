@@ -46,6 +46,8 @@ async def handle_redeem(update: Update, context: CustomContext) -> None:
         await context.bot_data.db.set_cookie_token(chat_id, token)
         context.bot_data.accounts[chat_id] = dataclasses.replace(
             account,
-            client=build_client(account.ltuid, account.ltoken, token),
+            client=build_client(
+                account.ltuid, account.ltoken, token, ltmid=account.ltmid
+            ),
         )
     await replies.send(update, result.message)

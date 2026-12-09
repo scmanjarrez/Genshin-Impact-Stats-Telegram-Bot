@@ -200,24 +200,33 @@ class GenshinAccountConfig(BaseModel):
     Attributes:
         alias: Human-readable name of the account.
         uid: In-game UID of the account.
-        ltuid: HoYoLAB login user identifier cookie value.
-        ltoken: HoYoLAB login token cookie value.
+        login_uid: HoYoLAB login user identifier, read from 'login-uid'.
+        login_token: HoYoLAB login token, read from 'login-token'.
         cookie_token: HoYoLAB cookie token value.
         stoken: Optional season token used to renew the cookie token.
+        login_mid: Optional HoYoLAB 'ltmid' cookie value, read from
+            'login-mid'. Only used with v2 login tokens.
     """
 
     model_config: ClassVar[ConfigDict] = _SECTION_CONFIG
 
     alias: str = Field(description="Human-readable name of the account.")
     uid: int = Field(description="In-game UID of the account.")
-    ltuid: int = Field(
-        description="HoYoLAB login user identifier cookie value.",
+    login_uid: int = Field(
+        description="HoYoLAB login user identifier, read from 'login-uid'.",
     )
-    ltoken: SecretStr = Field(description="HoYoLAB login token cookie value.")
+    login_token: SecretStr = Field(
+        description="HoYoLAB login token, read from 'login-token'.",
+    )
     cookie_token: SecretStr = Field(description="HoYoLAB cookie token value.")
     stoken: SecretStr | None = Field(
         default=None,
         description="Optional season token used to renew the cookie token.",
+    )
+    login_mid: SecretStr | None = Field(
+        default=None,
+        description="Optional HoYoLAB 'ltmid' cookie value, read from"
+        " 'login-mid'. Only used with v2 login tokens.",
     )
 
 

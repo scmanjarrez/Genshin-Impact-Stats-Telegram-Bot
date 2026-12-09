@@ -68,27 +68,32 @@ from bots like [@getmyid_bot](https://t.me/getmyid_bot).
 [genshin-accounts.123456789]
 alias = "My account"
 uid = 700000000
-ltuid = 123456789
-ltoken = "REPLACE"
+login-uid = 123456789
+login-token = "REPLACE"
 cookie-token = "REPLACE"
 # stoken = "REPLACE"
 ```
 
 - **alias**: Human-readable name of the account.
 - **uid**: In-game UID of the account.
-- **ltuid**: HoYoLAB account id (`ltuid` cookie).
-- **ltoken**: HoYoLAB login token (`ltoken` cookie).
+- **login-uid**: HoYoLAB account id. Its value is the `ltuid` cookie.
+- **login-token**: HoYoLAB login token. Its value is the `ltoken` cookie.
+  (The values are the `ltuid` and `ltoken` HoYoLAB cookies; in the TOML they are named `login-uid` and `login-token`.)
 - **cookie-token**: HoYoLAB cookie token (`cookie_token` cookie).
-- **stoken**: Optional. Used to renew `cookie-token` when it expires.
+- **stoken**: Optional. Used to renew `cookie-token` when it expires. With v2 tokens it is the `v2_...` value and requires **login-mid**; without them `/redeem` cannot renew the cookie.
+- **login-mid** (optional): HoYoLAB `ltmid_v2` cookie. Needed only with v2 tokens.
 
 The cookies can be obtained following the tutorial from
 [genshin.py](https://thesadru.github.io/genshin.py/authentication/):
 
-- **ltuid** and **ltoken**: from [hoyolab.com](https://www.hoyolab.com/genshin).
+- **login-uid** (`ltuid`) and **login-token** (`ltoken`): from [hoyolab.com](https://www.hoyolab.com/genshin).
 - **cookie-token** and **uid**: from
   [genshin.hoyoverse.com](https://genshin.hoyoverse.com/en/gift).
 - **stoken**: obtained with `genshin.Client.login_with_password`
   ([example](https://thesadru.github.io/genshin.py/authentication#example)).
+
+The values can be v2 tokens (`v2_...`) or legacy ones. The bot picks the
+cookie names (`*_v2` or classic) automatically from the token prefix.
 
 A renewed cookie is stored in the database, the configuration file is never
 rewritten.

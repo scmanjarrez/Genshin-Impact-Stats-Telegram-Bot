@@ -20,13 +20,15 @@ NOISY_LOGGERS: Final[tuple[str, ...]] = (
     "httpx",
     "httpx2",
     "httpcore",
-    "telegram",
+    "telegram.ext.ExtBot",
+    "telegram.Bot",
     "apscheduler",
 )
 """Loggers silenced to WARNING.
 
-Telegram API URLs embed the bot token, so HTTP client, PTB and
-scheduler logs must stay quiet.
+Telegram API URLs embed the bot token, so HTTP client, bot and
+scheduler logs must stay quiet. The 'telegram' logger itself stays at
+INFO to show lifecycle messages such as 'Application started'.
 """
 
 
@@ -92,6 +94,7 @@ def main() -> None:
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
         level=logging.INFO,
     )
+    logging.getLogger("telegram").setLevel(logging.INFO)
     for name in NOISY_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)
 

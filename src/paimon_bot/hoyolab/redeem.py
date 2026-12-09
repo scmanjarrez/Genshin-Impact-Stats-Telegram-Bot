@@ -58,6 +58,8 @@ class RedeemResult:
 async def fetch_renewed_cookie_token(account: GenshinAccount) -> str | None:
     """Obtain a fresh cookie token using the account season token.
 
+    Dispatches to the v2 or v1 renewal flow depending on the login token.
+
     Args:
         account: Genshin account holding the ltuid and stoken to use.
 
@@ -66,12 +68,27 @@ async def fetch_renewed_cookie_token(account: GenshinAccount) -> str | None:
     """
     if account.stoken is None:
         return None
+    if account.ltoken.startswith("v2_"):
+        return await _renew_v2(account, account.stoken)
+    return await _renew_v1(account, account.stoken)
+
+
+async def _renew_v1(account: GenshinAccount, stoken: str) -> str | None:
+    """Renew the cookie token from a legacy season token.
+
+    Args:
+        account: Genshin account holding the ltuid to renew.
+        stoken: Legacy season token of the account.
+
+    Returns:
+        The renewed cookie token, or None if it could not be obtained.
+    """
     try:
         resp = await genshin.fetch_cookie_with_cookie(
             {
                 "ltuid": str(account.ltuid),
                 "account_id": str(account.ltuid),
-                "stoken": account.stoken,
+                "stoken": stoken,
             },
             source="SToken",
             target="CookieAccountInfo",
@@ -83,6 +100,39 @@ async def fetch_renewed_cookie_token(account: GenshinAccount) -> str | None:
     if not _is_mapping(data):
         return None
     token: object = data.get("cookie_token")
+    if not isinstance(token, str):
+        return None
+    return token
+
+
+async def _renew_v2(account: GenshinAccount, stoken: str) -> str | None:
+    """Renew the cookie token from a v2 season token.
+
+    Requires the login-mid ('ltmid_v2') value of the account.
+
+    Args:
+        account: Genshin account holding the ltuid and ltmid to renew.
+        stoken: v2 season token of the account.
+
+    Returns:
+        The renewed cookie token, or None if it could not be obtained.
+    """
+    if account.ltmid is None:
+        logger.warning("login-mid is required to renew v2 cookies.")
+        return None
+    try:
+        result = await genshin.fetch_cookie_with_stoken_v2(
+            {
+                "stoken": stoken,
+                "stuid": str(account.ltuid),
+                "ltmid_v2": account.ltmid,
+            },
+            token_types=[4],
+        )
+    except (genshin.errors.GenshinException, OSError):
+        logger.warning("Could not renew v2 cookie token using stoken.")
+        return None
+    token = result.get("cookie_token_v2")
     if not isinstance(token, str):
         return None
     return token
@@ -148,7 +198,9 @@ async def _redeem_with_renewed_cookie(
         )
     renewed = dataclasses.replace(
         account,
-        client=build_client(account.ltuid, account.ltoken, token),
+        client=build_client(
+            account.ltuid, account.ltoken, token, ltmid=account.ltmid
+        ),
     )
     try:
         await renewed.client.redeem_code(
