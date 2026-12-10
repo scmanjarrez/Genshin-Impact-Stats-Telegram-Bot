@@ -2,7 +2,7 @@ name: paimon-bot
 
 services:
   bot:
-    image: paimon-bot:latest
+    image: telegram:paimon-bot
     build:
       context: ..
       dockerfile: docker/Dockerfile
