@@ -1,0 +1,16 @@
+.git
+.venv
+.workflow
+.claude
+**/__pycache__
+*.pyc
+.ruff_cache
+.pytest_cache
+config/config.toml
+data
+*.db
+docker
+scripts
+AGENTS.md
+CLAUDE.md
+.env
