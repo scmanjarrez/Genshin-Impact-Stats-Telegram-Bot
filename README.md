@@ -15,6 +15,7 @@ Telegram Bot to track real-time stats of Genshin Impact:
 # Requirements
 - Python 3.12 or newer.
 - [uv](https://docs.astral.sh/uv/) to manage dependencies.
+- Optional: Docker with Compose, to run the bot in a container.
 
 # BotFather set up
 Create a bot with [@BotFather](https://t.me/BotFather) and set the following commands:
@@ -125,6 +126,38 @@ To use another configuration file:
 > **Note:** If you use webhooks on port 80 or 88, you may need to run the bot
 > as superuser (**sudo**).
 
+# Docker
+The image is multi-stage, based on `python:3.12-alpine`, and runs as a
+non-root user (uid 1000) with `read_only`, `cap_drop: ALL` and
+`no-new-privileges` set in the compose file.
+
+Before starting, make sure `config/config.toml` exists (see
+[Configuration](#configuration)) and that `data/` is writable by uid 1000:
+
+    mkdir -p data && chown 1000:1000 data
+
+Start the bot from the repository root:
+
+    docker compose -f docker/docker-compose.yaml up -d --build
+
+To avoid passing `-f` every time, export the variable once:
+
+    export COMPOSE_FILE=docker/docker-compose.yaml
+
+Follow the logs and stop the bot:
+
+    docker compose -f docker/docker-compose.yaml logs -f
+    docker compose -f docker/docker-compose.yaml down
+
+Mounts:
+- `config/config.toml` (read-only) at `/app/config/config.toml`.
+- `data/` at `/app/data`.
+
+Webhooks: port 8443 is published only on `127.0.0.1:8443`. Put a reverse
+proxy in front of it and set `webhook-listen = "0.0.0.0"` in
+`[bot-settings]` so the server listens inside the container. With polling,
+no port is needed.
+
 # Migrate an old database
 To import the data of the previous version (`paimon.db`) into the new
 database:
@@ -151,7 +184,7 @@ The source file is not modified.
 - Dependencies are managed with `uv add` / `uv remove`.
 
 # License
-    Copyright (c) 2021-2024 scmanjarrez. All rights reserved.
+    Copyright (c) 2021-2026 scmanjarrez. All rights reserved.
     This work is licensed under the terms of the MIT license.
 
 For a copy, see
