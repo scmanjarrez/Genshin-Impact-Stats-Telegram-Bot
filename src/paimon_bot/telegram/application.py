@@ -16,11 +16,11 @@ from paimon_bot.hoyolab.mimo import run_mimo
 from paimon_bot.hoyolab.notes import fetch_notes
 from paimon_bot.settings import AppConfig
 from paimon_bot.telegram.autodelete import send_notification
+from paimon_bot.telegram.commands import COMMANDS
 from paimon_bot.telegram.context import BotData, CustomContext
 from paimon_bot.telegram.formatting.daily import format_claim_result
 from paimon_bot.telegram.formatting.mimo import format_mimo_result
 from paimon_bot.telegram.handler_registry import (
-    COMMANDS,
     CustomApplication,
     register_handlers,
 )
@@ -252,6 +252,12 @@ async def post_init(application: CustomApplication, config: AppConfig) -> None:
         await application.bot.set_my_commands(COMMANDS)
     except TelegramError:
         logger.warning("Could not set the bot commands.", exc_info=True)
+    else:
+        logger.info(
+            "Published %d bot commands: %s",
+            len(COMMANDS),
+            ", ".join(c.command for c in COMMANDS),
+        )
     logger.info(
         "Bot initialised: %d account(s) loaded",
         len(bot_data.accounts),
@@ -280,6 +286,8 @@ async def post_stop(application: CustomApplication) -> None:
         await application.bot.delete_my_commands()
     except TelegramError:
         logger.warning("Could not delete the bot commands.", exc_info=True)
+    else:
+        logger.info("Removed the bot commands.")
 
 
 def build_application(config: AppConfig) -> CustomApplication:

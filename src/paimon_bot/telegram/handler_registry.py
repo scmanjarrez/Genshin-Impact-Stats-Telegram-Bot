@@ -1,8 +1,5 @@
 """Register the command and callback handlers on the application."""
 
-from typing import Final
-
-from telegram import BotCommand
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
@@ -22,22 +19,6 @@ from paimon_bot.telegram.handlers.preferences import (
     handle_set,
 )
 from paimon_bot.telegram.handlers.redeem import handle_redeem
-
-COMMANDS: Final[tuple[BotCommand, ...]] = (
-    BotCommand("help", "List of commands."),
-    BotCommand("menu", "Interact with me using UI."),
-    BotCommand("redeem", "Redeem the gift code."),
-    BotCommand(
-        "checkin", "Claim the daily check-in reward and show its status"
-    ),
-    BotCommand("set", "Set resin/teapot/updates values."),
-    BotCommand("get", "Get resin/teapot/updates values."),
-    BotCommand(
-        "autodeletenotification",
-        "Set hours before notifications are deleted (0 disables).",
-    ),
-)
-"""Bot commands published in the Telegram command menu."""
 
 type CustomApplication = Application[
     ExtBot[None],
