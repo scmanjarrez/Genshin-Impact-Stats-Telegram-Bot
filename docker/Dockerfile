@@ -35,6 +35,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
   uv sync --no-install-project --no-dev
 
 # Project itself (non-editable, so the venv is self-contained)
+# uv rebuilds the project wheel only when [tool.uv] cache-keys change (pyproject.toml or src/**/*.py).
 RUN --mount=type=cache,target=/root/.cache/uv \
   --mount=type=bind,source=uv.lock,target=uv.lock \
   --mount=type=bind,source=pyproject.toml,target=pyproject.toml \

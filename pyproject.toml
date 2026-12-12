@@ -22,6 +22,9 @@ paimon-bot = "paimon_bot:main"
 requires = ["uv_build>=0.11.17,<0.12.0"]
 build-backend = "uv_build"
 
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }]
+
 [tool.ruff]
 line-length = 79
 cache-dir = "/tmp/.ruff_cache"
