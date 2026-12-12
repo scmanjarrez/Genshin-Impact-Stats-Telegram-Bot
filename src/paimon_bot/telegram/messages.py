@@ -8,6 +8,7 @@ Attributes:
     REDEEM_USAGE: Hint shown when /redeem is called without a code.
     SET_USAGE: Hint shown when /set is called with wrong arguments.
     GET_USAGE: Hint shown when /get is called with wrong arguments.
+    AUTODELETE_USAGE: Hint shown when /autodeletenotification is malformed.
 """
 
 from typing import Final
@@ -27,6 +28,10 @@ HELP: Final[str] = (
     "\n"
     "❔ /get <code>type</code> - Get "
     "<code>resin/teapot/updates</code> current value."
+    "\n"
+    "❔ /autodeletenotification <code>hours</code> - Delete notifications "
+    "automatically after the given hours (0 disables, max 48). "
+    "Default: 6."
     "\n\n"
     "<b>Bot Usage</b>\n"
     "❔ /help - List of commands."
@@ -47,4 +52,9 @@ GET_USAGE: Final[str] = (
     "Send the type to retrieve: "
     "resin, teapot or updates, e.g. /get resin, "
     "/get updates"
+)
+
+AUTODELETE_USAGE: Final[str] = (
+    "Send the hours after which notifications are deleted (0 disables), "
+    "e.g. /autodeletenotification 6"
 )

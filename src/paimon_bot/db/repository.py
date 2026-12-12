@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.orm import InstrumentedAttribute
 
 from paimon_bot.db.models import Base, User
+from paimon_bot.domain.limits import DEFAULT_AUTODELETE_HOURS
 from paimon_bot.domain.preferences import Alert, Preference
 
 _PREFERENCE_COLUMNS: Final[dict[Preference, InstrumentedAttribute[int]]] = {
@@ -27,9 +28,13 @@ _ALERT_COLUMNS: Final[dict[Alert, InstrumentedAttribute[bool]]] = {
     Alert.CHECKIN: User.checkin_warn,
     Alert.MIMO: User.mimo_warn,
 }
-_MIGRATED_USER_COLUMNS: Final[tuple[str, ...]] = (
-    "checkin_warn",
-    "mimo_warn",
+_MIGRATED_USER_COLUMNS: Final[tuple[tuple[str, str], ...]] = (
+    ("checkin_warn", "BOOLEAN NOT NULL DEFAULT 1"),
+    ("mimo_warn", "BOOLEAN NOT NULL DEFAULT 1"),
+    (
+        "autodelete_hours",
+        f"INTEGER NOT NULL DEFAULT {DEFAULT_AUTODELETE_HOURS}",
+    ),
 )
 
 
@@ -172,6 +177,24 @@ class PaimonDatabase:
                 .values({User.teapot_max: value}),
             )
 
+    async def set_autodelete_hours(self, user_id: int, hours: int) -> None:
+        """Store the auto-deletion delay of the user's notifications.
+
+        Args:
+            user_id: Telegram identifier of the user.
+            hours: New delay in hours; 0 disables auto-deletion.
+
+        Raises:
+            UserNotFoundError: If the user does not exist.
+        """
+        async with self._sessions() as session, session.begin():
+            await _require(session, user_id)
+            await session.execute(
+                update(User)
+                .where(User.user_id == user_id)
+                .values({User.autodelete_hours: hours}),
+            )
+
     async def set_cookie_token(self, user_id: int, token: str) -> None:
         """Store the HoYoLAB cookie token of the user.
 
@@ -206,14 +229,9 @@ def _add_missing_columns(conn: Connection) -> None:
         conn: Synchronous connection bound to the database.
     """
     existing = {col["name"] for col in inspect(conn).get_columns("users")}
-    for name in _MIGRATED_USER_COLUMNS:
+    for name, ddl in _MIGRATED_USER_COLUMNS:
         if name not in existing:
-            conn.execute(
-                text(
-                    f"ALTER TABLE users ADD COLUMN {name} "
-                    "BOOLEAN NOT NULL DEFAULT 1"
-                )
-            )
+            conn.execute(text(f"ALTER TABLE users ADD COLUMN {name} {ddl}"))
 
 
 async def _require(session: AsyncSession, user_id: int) -> User:

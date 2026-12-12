@@ -2,7 +2,7 @@
 
 from enum import StrEnum
 
-from .limits import MAX_RESIN, TEAPOT_STEP
+from .limits import MAX_AUTODELETE_HOURS, MAX_RESIN, TEAPOT_STEP
 
 
 class Preference(StrEnum):
@@ -57,6 +57,34 @@ def validate_preference(
     if value > 0:
         return None
     return "Updates interval must be greater than 0."
+
+
+def validate_autodelete(hours: int) -> str | None:
+    """Validate an auto-delete time window in hours.
+
+    Args:
+        hours: The number of hours proposed by the user.
+
+    Returns:
+        The error message if the value is invalid, otherwise None.
+    """
+    if 0 <= hours <= MAX_AUTODELETE_HOURS:
+        return None
+    return f"Hours must be between 0 and {MAX_AUTODELETE_HOURS}."
+
+
+def autodelete_message(hours: int) -> str:
+    """Build the confirmation message for an auto-delete setting.
+
+    Args:
+        hours: The auto-delete window in hours; 0 disables it.
+
+    Returns:
+        The human-readable confirmation message.
+    """
+    if hours == 0:
+        return "Notifications will no longer be deleted automatically."
+    return f"Notifications will be deleted after {hours} hour(s)."
 
 
 def success_message(pref: Preference, value: int) -> str:

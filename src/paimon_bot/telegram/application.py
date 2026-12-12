@@ -15,11 +15,12 @@ from paimon_bot.hoyolab.daily import DailyClaimResult, claim_daily_reward
 from paimon_bot.hoyolab.mimo import run_mimo
 from paimon_bot.hoyolab.notes import fetch_notes
 from paimon_bot.settings import AppConfig
-from paimon_bot.telegram import replies
+from paimon_bot.telegram.autodelete import send_notification
 from paimon_bot.telegram.context import BotData, CustomContext
 from paimon_bot.telegram.formatting.daily import format_claim_result
 from paimon_bot.telegram.formatting.mimo import format_mimo_result
 from paimon_bot.telegram.handler_registry import (
+    COMMANDS,
     CustomApplication,
     register_handlers,
 )
@@ -84,8 +85,8 @@ async def claim_daily(context: CustomContext) -> None:
             logger.info("Daily reward notice muted for chat %s", chat_id)
             continue
         try:
-            await replies.send_bot(
-                context.bot,
+            await send_notification(
+                context,
                 chat_id,
                 format_claim_result(result),
             )
@@ -122,8 +123,8 @@ async def run_mimo_daily(context: CustomContext) -> None:
             logger.info("Mimo notice muted for chat %s", chat_id)
             continue
         try:
-            await replies.send_bot(
-                context.bot,
+            await send_notification(
+                context,
                 chat_id,
                 format_mimo_result(result),
             )
@@ -226,6 +227,9 @@ def _schedule_jobs(queue: JobQueue[CustomContext], config: AppConfig) -> None:
 async def post_init(application: CustomApplication, config: AppConfig) -> None:
     """Create the database tables, load the accounts and schedule the jobs.
 
+    Also publishes the bot command menu. A failure to publish it is logged
+    as a warning and does not stop the application.
+
     Args:
         application: Telegram application being initialized.
         config: Application configuration.
@@ -244,6 +248,10 @@ async def post_init(application: CustomApplication, config: AppConfig) -> None:
     await bot_data.db.create_all()
     bot_data.accounts.update(await _load_accounts(bot_data.db, config))
     _schedule_jobs(queue, config)
+    try:
+        await application.bot.set_my_commands(COMMANDS)
+    except TelegramError:
+        logger.warning("Could not set the bot commands.", exc_info=True)
     logger.info(
         "Bot initialised: %d account(s) loaded",
         len(bot_data.accounts),
@@ -257,6 +265,21 @@ async def post_shutdown(application: CustomApplication) -> None:
         application: Telegram application being shut down.
     """
     await application.bot_data.db.close()
+
+
+async def post_stop(application: CustomApplication) -> None:
+    """Remove the bot command menu when the application stops.
+
+    A failure to remove it is logged as a warning and does not stop the
+    shutdown.
+
+    Args:
+        application: Telegram application being stopped.
+    """
+    try:
+        await application.bot.delete_my_commands()
+    except TelegramError:
+        logger.warning("Could not delete the bot commands.", exc_info=True)
 
 
 def build_application(config: AppConfig) -> CustomApplication:
@@ -304,6 +327,7 @@ def build_application(config: AppConfig) -> CustomApplication:
     )
     application.post_init = _post_init
     application.post_shutdown = post_shutdown
+    application.post_stop = post_stop
     register_handlers(application)
     return application
 

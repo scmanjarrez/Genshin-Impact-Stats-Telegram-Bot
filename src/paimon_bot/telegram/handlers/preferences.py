@@ -1,10 +1,12 @@
-"""Handle the /set and /get commands for user preferences."""
+"""Handle the /set, /get and /autodeletenotification commands."""
 
 from telegram import Update
 
 from paimon_bot.domain.preferences import (
     Preference,
+    autodelete_message,
     success_message,
+    validate_autodelete,
     validate_preference,
 )
 from paimon_bot.telegram import identity, messages, replies
@@ -98,3 +100,39 @@ async def handle_get(update: Update, context: CustomContext) -> None:
         case Preference.UPDATES:
             text = f"Current updates interval set to {user.updates}."
     await replies.send(update, text)
+
+
+@allowed_only
+async def handle_autodeletenotification(
+    update: Update,
+    context: CustomContext,
+) -> None:
+    """Store the hours after which notifications are auto-deleted.
+
+    Replies with the usage hint when the argument is missing or extra, with
+    the integer error when it is not a number, and with the validation error
+    when the hours are out of range.
+
+    Args:
+        update: Update holding the /autodeletenotification command.
+        context: Callback context with the bot data and command arguments.
+    """
+    args = context.args
+    if args is None or len(args) != 1:
+        await replies.send(update, messages.AUTODELETE_USAGE)
+        return
+
+    try:
+        hours = int(args[0])
+    except ValueError:
+        await replies.send(update, INTEGER_ERROR_MESSAGE)
+        return
+
+    error = validate_autodelete(hours)
+    if error is not None:
+        await replies.send(update, error)
+        return
+
+    chat_id = identity.chat_id(update)
+    await context.bot_data.db.set_autodelete_hours(chat_id, hours)
+    await replies.send(update, autodelete_message(hours))

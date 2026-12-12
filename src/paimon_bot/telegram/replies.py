@@ -11,6 +11,7 @@ from telegram import (
     Bot,
     InlineKeyboardMarkup,
     LinkPreviewOptions,
+    Message,
     Update,
 )
 from telegram.constants import ParseMode
@@ -77,7 +78,7 @@ async def send_bot(
     chat_id: int,
     text: str,
     reply_markup: InlineKeyboardMarkup | None = None,
-) -> None:
+) -> Message:
     """Send an HTML formatted text to a chat using the bot directly.
 
     Args:
@@ -85,8 +86,11 @@ async def send_bot(
         chat_id: Identifier of the destination chat.
         text: The HTML formatted text to send.
         reply_markup: Optional inline keyboard attached to the message.
+
+    Returns:
+        The message sent to the chat.
     """
-    await bot.send_message(
+    return await bot.send_message(
         chat_id=chat_id,
         text=text,
         parse_mode=ParseMode.HTML,

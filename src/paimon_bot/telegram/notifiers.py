@@ -22,6 +22,7 @@ from paimon_bot.domain.notes import (
 )
 from paimon_bot.hoyolab.notes import fetch_notes
 from paimon_bot.telegram import replies
+from paimon_bot.telegram.autodelete import send_notification
 from paimon_bot.telegram.context import CustomContext
 from paimon_bot.telegram.formatting.notes import format_notes
 from paimon_bot.telegram.jobs import (
@@ -309,14 +310,14 @@ async def notify_resin(context: CustomContext) -> None:
     notes, user = snapshot
     seconds = _resin_seconds(notes)
     if seconds == 0:
-        await replies.send_bot(
-            context.bot,
+        await send_notification(
+            context,
             chat_id,
             "‼ Hey, your resin has reached the cap!",
         )
     elif seconds <= resin_warn_seconds(user.resin):
-        await replies.send_bot(
-            context.bot,
+        await send_notification(
+            context,
             chat_id,
             f"⚠️ Hey, your resin is over {user.resin}!",
         )
@@ -339,14 +340,14 @@ async def notify_teapot(context: CustomContext) -> None:
         return
     notes, user = snapshot
     if teapot_seconds(notes) == 0:
-        await replies.send_bot(
-            context.bot,
+        await send_notification(
+            context,
             chat_id,
             "‼ Hey, your teapot currency has reached the cap!",
         )
     elif teapot_warn_seconds(notes, user.teapot) <= 0:
-        await replies.send_bot(
-            context.bot,
+        await send_notification(
+            context,
             chat_id,
             "⚠️ Hey, your teapot currency is over "
             f"{notes.current_realm_currency}!",
@@ -363,8 +364,8 @@ async def notify_parametric(context: CustomContext) -> None:
     chat_id = _job_chat_id(context)
     if chat_id is None:
         return
-    await replies.send_bot(
-        context.bot,
+    await send_notification(
+        context,
         chat_id,
         "‼ Hey, your parametric is out of cooldown!",
     )
@@ -379,8 +380,8 @@ async def notify_expedition(context: CustomContext) -> None:
     chat_id = _job_chat_id(context)
     if chat_id is None:
         return
-    await replies.send_bot(
-        context.bot,
+    await send_notification(
+        context,
         chat_id,
         "‼ Hey, all your expeditions have finished!",
     )

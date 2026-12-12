@@ -21,7 +21,7 @@ Telegram Bot to track real-time stats of Genshin Impact:
 - Optional: Docker with Compose, to run the bot in a container.
 
 # BotFather set up
-Create a bot with [@BotFather](https://t.me/BotFather) and set the following commands:
+Create a bot with [@BotFather](https://t.me/BotFather). The bot publishes its commands automatically on startup and removes them on shutdown, so there is no need to set them manually. The list below is kept as a reference:
 ```
 help - List of commands.
 menu - Interact with me using UI.
@@ -29,6 +29,7 @@ redeem - Redeem the gift code.
 checkin - Claim the daily check-in reward and show its status
 set - Set resin/teapot/updates values.
 get - Get resin/teapot/updates values.
+autodeletenotification - Auto-delete bot notifications after N hours.
 ```
 
 # Install
@@ -180,6 +181,10 @@ automatically; no manual step is needed.
   thresholds. Defaults: resin 150, teapot 2200, updates 240 minutes.
 - `/get <resin|teapot|updates>` - Get the current value.
 - `/checkin` - Claim the daily check-in reward and show its status.
+- `/autodeletenotification <hours>` - Delete the notifications sent by the bot
+  after N hours. Default 6, `0` disables it, maximum 48. Only bot notifications
+  (alerts, check-in, Mimo) are affected, not replies to commands. Pending
+  deletions are lost if the bot restarts.
 
 > **Note:** The bot does not cache HoYoLAB responses; data is always fresh.
 > The main menu has 11 entries in 2 columns.

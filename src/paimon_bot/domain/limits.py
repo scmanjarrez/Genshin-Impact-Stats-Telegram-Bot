@@ -25,3 +25,9 @@ CALENDAR_PAGE_SIZE: Final[int] = 6
 
 ANNOUNCEMENTS_PAGE_SIZE: Final[int] = 8
 """Number of announcements shown per page."""
+
+DEFAULT_AUTODELETE_HOURS: Final[int] = 6
+"""Default hours before a notification is deleted; 0 disables."""
+
+MAX_AUTODELETE_HOURS: Final[int] = 48
+"""Telegram only lets bots delete messages younger than 48 hours."""
