@@ -8,7 +8,7 @@ import genshin
 from telegram.error import TelegramError
 from telegram.ext import ApplicationBuilder, ContextTypes, JobQueue
 
-from paimon_bot.db.repository import PaimonDatabase
+from paimon_bot.db.repository import PaimonDatabase, UserNotFoundError
 from paimon_bot.domain.limits import DAILY_RESET_TIMEZONE
 from paimon_bot.hoyolab.accounts import GenshinAccount, build_account
 from paimon_bot.hoyolab.daily import DailyClaimResult, claim_daily_reward
@@ -62,13 +62,26 @@ async def refresh_teapot_max(context: CustomContext) -> None:
 async def claim_daily(context: CustomContext) -> None:
     """Claim the daily check-in reward of every configured account.
 
+    The reward is always claimed. The notice is sent only to users with
+    the check-in warning enabled. Users missing from the database are
+    logged and skipped.
+
     Args:
         context: Telegram callback context of the scheduled job.
     """
+    db = context.bot_data.db
     for chat_id, account in context.bot_data.accounts.items():
         result = await claim_daily_reward(account)
         _log_daily_result(chat_id, result)
         if result is DailyClaimResult.ALREADY_CLAIMED:
+            continue
+        try:
+            user = await db.get_user(chat_id)
+        except UserNotFoundError:
+            logger.warning("User not found for chat %s", chat_id)
+            continue
+        if not user.checkin_warn:
+            logger.info("Daily reward notice muted for chat %s", chat_id)
             continue
         try:
             await replies.send_bot(
@@ -87,13 +100,26 @@ async def claim_daily(context: CustomContext) -> None:
 async def run_mimo_daily(context: CustomContext) -> None:
     """Complete the Traveling Mimo tasks of every configured account.
 
+    The tasks are always run. The notice is sent only to users with the
+    Mimo warning enabled. Users missing from the database are logged and
+    skipped.
+
     Args:
         context: Telegram callback context of the scheduled job.
     """
+    db = context.bot_data.db
     for chat_id, account in context.bot_data.accounts.items():
         result = await run_mimo(account)
         if result is None or result.finished + result.claimed == 0:
             logger.info("Mimo job had nothing to do for chat %s", chat_id)
+            continue
+        try:
+            user = await db.get_user(chat_id)
+        except UserNotFoundError:
+            logger.warning("User not found for chat %s", chat_id)
+            continue
+        if not user.mimo_warn:
+            logger.info("Mimo notice muted for chat %s", chat_id)
             continue
         try:
             await replies.send_bot(

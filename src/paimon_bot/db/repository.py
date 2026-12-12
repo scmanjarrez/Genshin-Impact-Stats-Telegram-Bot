@@ -2,7 +2,7 @@
 
 from typing import Final
 
-from sqlalchemy import select, update
+from sqlalchemy import Connection, inspect, select, text, update
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -24,7 +24,13 @@ _ALERT_COLUMNS: Final[dict[Alert, InstrumentedAttribute[bool]]] = {
     Alert.TEAPOT: User.teapot_warn,
     Alert.PARAMETRIC: User.parametric_warn,
     Alert.EXPEDITION: User.expedition_warn,
+    Alert.CHECKIN: User.checkin_warn,
+    Alert.MIMO: User.mimo_warn,
 }
+_MIGRATED_USER_COLUMNS: Final[tuple[str, ...]] = (
+    "checkin_warn",
+    "mimo_warn",
+)
 
 
 class UserNotFoundError(LookupError):
@@ -56,10 +62,12 @@ class PaimonDatabase:
     async def create_all(self) -> None:
         """Create the database schema if it does not exist yet.
 
-        Creates every table declared on the shared metadata.
+        Creates every table declared on the shared metadata and adds
+        any column missing from an existing 'users' table.
         """
         async with self._engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+            await conn.run_sync(_add_missing_columns)
 
     async def ensure_user(self, user_id: int) -> User:
         """Return the user, creating it with default settings if missing.
@@ -185,6 +193,27 @@ class PaimonDatabase:
     async def close(self) -> None:
         """Dispose the engine and release its pooled connections."""
         await self._engine.dispose()
+
+
+def _add_missing_columns(conn: Connection) -> None:
+    """Add columns introduced after a database was first created.
+
+    Runs an idempotent ALTER TABLE for each migrated user column that is
+    absent from the existing 'users' table. Column names come from a
+    fixed constant tuple, never from user input.
+
+    Args:
+        conn: Synchronous connection bound to the database.
+    """
+    existing = {col["name"] for col in inspect(conn).get_columns("users")}
+    for name in _MIGRATED_USER_COLUMNS:
+        if name not in existing:
+            conn.execute(
+                text(
+                    f"ALTER TABLE users ADD COLUMN {name} "
+                    "BOOLEAN NOT NULL DEFAULT 1"
+                )
+            )
 
 
 async def _require(session: AsyncSession, user_id: int) -> User:

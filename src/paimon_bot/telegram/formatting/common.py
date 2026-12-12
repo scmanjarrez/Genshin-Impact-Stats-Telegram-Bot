@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 _TIMESTAMP_FORMAT = "%Y/%m/%d %H:%M:%S"
+_ETA_FORMAT = "{delta} → {fin:%Y/%m/%d %H:%M}"
 
 
 def format_timestamp(tz: ZoneInfo) -> str:
@@ -37,3 +38,26 @@ def format_timedelta(delta: timedelta) -> str:
         The duration text, identical to str(delta).
     """
     return str(delta)
+
+
+def format_eta(delta: timedelta, tz: ZoneInfo) -> str:
+    """Return the remaining time and the estimated finish date.
+
+    The remaining time is truncated to whole seconds. The finish date is
+    the current time plus the delta, localized to the given timezone.
+    A non-positive delta means the target has already been reached.
+
+    Args:
+        delta: The remaining duration until the target time.
+        tz: Timezone used to localize the estimated finish date.
+
+    Returns:
+        The text 'Ready' if delta is zero or negative, otherwise the
+        truncated duration, an arrow and 'YYYY/MM/DD HH:MM' in the given
+        timezone.
+    """
+    if delta <= timedelta(0):
+        return "Ready"
+    truncated = timedelta(seconds=int(delta.total_seconds()))
+    fin = datetime.now(tz) + delta
+    return _ETA_FORMAT.format(delta=truncated, fin=fin)

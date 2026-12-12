@@ -285,6 +285,8 @@ def abyss_keyboard(*, previous: bool, floor: str) -> InlineKeyboardMarkup:
 def notifications_keyboard(user: User) -> InlineKeyboardMarkup:
     """Build the keyboard to toggle the notification flags of a user.
 
+    Each row holds one toggle, the last row is the back button.
+
     Args:
         user: The user whose thresholds and flags are displayed.
 
@@ -319,6 +321,19 @@ def notifications_keyboard(user: User) -> InlineKeyboardMarkup:
                     "Expeditions: "
                     f"{notification_icon(enabled=user.expedition_warn)}",
                     build_callback(Action.TOGGLE_EXPEDITION),
+                )
+            ],
+            [
+                build_button(
+                    "Daily Check-in: "
+                    f"{notification_icon(enabled=user.checkin_warn)}",
+                    build_callback(Action.TOGGLE_CHECKIN),
+                )
+            ],
+            [
+                build_button(
+                    f"Mimo: {notification_icon(enabled=user.mimo_warn)}",
+                    build_callback(Action.TOGGLE_MIMO),
                 )
             ],
             [_back_to_menu()],

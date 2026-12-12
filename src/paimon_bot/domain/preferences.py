@@ -20,6 +20,8 @@ class Alert(StrEnum):
     TEAPOT = "teapot"
     PARAMETRIC = "parametric"
     EXPEDITION = "expedition"
+    CHECKIN = "checkin"
+    MIMO = "mimo"
 
 
 def validate_preference(

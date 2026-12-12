@@ -32,6 +32,8 @@ class Action(StrEnum):
     TOGGLE_TEAPOT = "toggle_teapot"
     TOGGLE_PARAMETRIC = "toggle_parametric"
     TOGGLE_EXPEDITION = "toggle_expedition"
+    TOGGLE_CHECKIN = "toggle_checkin"
+    TOGGLE_MIMO = "toggle_mimo"
     PROFILE = "profile"
     CHARACTERS = "characters"
     CHARACTER = "character"

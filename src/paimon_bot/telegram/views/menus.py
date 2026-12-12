@@ -6,6 +6,7 @@ keyboard. Genshin errors are not caught here.
 """
 
 from datetime import datetime
+from typing import Final
 from zoneinfo import ZoneInfo
 
 from telegram import Update
@@ -27,6 +28,11 @@ from paimon_bot.telegram.notifiers import (
     schedule_notes_refresh,
     schedule_notifiers,
 )
+
+_NON_NOTES_ALERTS: Final[frozenset[Alert]] = frozenset(
+    {Alert.CHECKIN, Alert.MIMO},
+)
+"""Alerts that do not depend on the daily notes, so no fetch is needed."""
 
 
 def _zone(context: CustomContext) -> ZoneInfo:
@@ -253,8 +259,9 @@ async def toggle_notification(
 ) -> None:
     """Flip a notification flag and show the notifications menu.
 
-    When the flag is enabled, the notifications are rescheduled from
-    freshly fetched notes.
+    When the flag is enabled and the alert depends on the daily notes,
+    the notifications are rescheduled from freshly fetched notes. Check-in
+    and Mimo alerts do not need the notes, so they are never fetched.
 
     Args:
         update: Callback query update whose message is edited.
@@ -265,7 +272,7 @@ async def toggle_notification(
     chat = chat_id(update)
     db = context.bot_data.db
     enabled = await db.toggle_alert(chat, alert)
-    if enabled:
+    if enabled and alert not in _NON_NOTES_ALERTS:
         notes = await fetch_notes(context.bot_data.accounts[chat])
         user = await db.get_user(chat)
         schedule_notifiers(_queue(context), chat, notes, user)

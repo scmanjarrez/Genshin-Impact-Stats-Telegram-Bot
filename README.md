@@ -1,7 +1,8 @@
 # Description
 Telegram Bot to track real-time stats of Genshin Impact:
 - Resin, teapot, expeditions and daily notes (including meeting points and
-  archon quest).
+  archon quest). The notes show the time remaining and the estimated end time, in
+  the `timezone` set in the configuration.
 - Diary, spiral abyss and gift code redemption.
 - Profile and statistics.
 - Characters: paginated list and detail view.
@@ -9,6 +10,8 @@ Telegram Bot to track real-time stats of Genshin Impact:
 - Stygian Onslaught: current season only.
 - Calendar: banners, events and challenges.
 - Daily check-in: manual claim and status, plus automatic claim.
+- Notifications: the Notifications menu has Daily Check-in and Mimo toggles.
+  They only silence the notice; the action still runs.
 - Official announcements.
 - Traveler's Mimo: optional automatic tasks and points claim.
 
@@ -165,6 +168,9 @@ database:
     uv run python scripts/migrate_legacy_db.py --source paimon.db --target data/paimon.db
 
 The source file is not modified.
+
+Existing databases created by earlier versions of the bot are migrated
+automatically; no manual step is needed.
 
 # Bot commands
 - `/start`, `/help` - List of commands.

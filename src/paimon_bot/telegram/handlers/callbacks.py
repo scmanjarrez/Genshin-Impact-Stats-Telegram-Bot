@@ -36,6 +36,8 @@ _ALERTS: Final[dict[Action, Alert]] = {
     Action.TOGGLE_TEAPOT: Alert.TEAPOT,
     Action.TOGGLE_PARAMETRIC: Alert.PARAMETRIC,
     Action.TOGGLE_EXPEDITION: Alert.EXPEDITION,
+    Action.TOGGLE_CHECKIN: Alert.CHECKIN,
+    Action.TOGGLE_MIMO: Alert.MIMO,
 }
 """Notification flag toggled by each notification button."""
 
@@ -185,6 +187,8 @@ async def _dispatch(
             | Action.TOGGLE_TEAPOT
             | Action.TOGGLE_PARAMETRIC
             | Action.TOGGLE_EXPEDITION
+            | Action.TOGGLE_CHECKIN
+            | Action.TOGGLE_MIMO
         ):
             alert = _ALERTS[callback.action]
             await menus.toggle_notification(update, context, alert)
